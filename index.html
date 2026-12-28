@@ -544,7 +544,7 @@ body.hidecursor{cursor:none}
 
   // 起動
   express('neutral');
-  setTimeout(greet,700); updateDim();
+  setTimeout(()=>{ if(!busy) greet(); },700); updateDim();
   scheduleBlink(); scheduleLook(); scheduleMood(); wake();
 })();
 </script>
