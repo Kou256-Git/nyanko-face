@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>にゃんこフェイス</title>
+<meta name="description" content="画面いっぱいに表示する、表情豊かな猫ロボットの顔。">
+<style>
+/* 単一ダークテーマで世界観を固定 / レイアウト: 画面中央に顔1つ + 自動で隠れる小さな操作列 */
+:root{
+  color-scheme: dark;
+  --bg1:#0a1022;         /* 夜空のような濃紺 */
+  --bg2:#141d3a;         /* 中央の明かり */
+  --eye:#7cf2dd;         /* アクアの光る目 */
+  --eye-dim:#3fae9f;
+  --eye-glow:rgba(124,242,221,.55);
+  --blush:#ff7196;       /* ほっぺ・鼻 */
+  --accent:#ffd36e;      /* 時計・きらめき */
+  --ear:rgba(124,242,221,.14);
+  --ink:#cfe6ff;         /* 文字 */
+  --panel:rgba(12,18,38,.72);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:
+    radial-gradient(60% 90% at 50% 46%, var(--bg2) 0%, var(--bg1) 70%);
+  color:var(--ink);
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic UI",system-ui,sans-serif;
+  overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+  cursor:default;
+}
+body.hidecursor{cursor:none}
+
+/* ステージ */
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#face{width:100%;height:100%;max-width:min(100vw,calc(100vh*2));max-height:min(100vh,calc(100vw/2))}
+.face-anim{transform-box:fill-box;transform-origin:center;animation:breathe 5.5s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-1.2%) scale(1.012)}}
+.bounce{animation:bounce .5s ease}
+@keyframes bounce{0%{transform:scale(1)}30%{transform:scale(1.07) translateY(-2%)}60%{transform:scale(.98)}100%{transform:scale(1)}}
+
+/* 目 */
+.eyes-look{transform-box:fill-box;transform-origin:center;transition:transform .55s cubic-bezier(.3,.7,.3,1)}
+.eyes{transform-box:fill-box;transform-origin:center;transition:transform .14s ease}
+.eyes.blink{transform:scaleY(.08)}
+.eye{opacity:0;transition:opacity .2s ease}
+.eye.on{opacity:1}
+.eye-fill{fill:var(--eye)}
+.eye-stroke{fill:none;stroke:var(--eye);stroke-width:17;stroke-linecap:round;stroke-linejoin:round}
+.glow{filter:drop-shadow(0 0 10px var(--eye-glow)) drop-shadow(0 0 22px var(--eye-glow))}
+
+/* ほっぺ・鼻・ひげ・耳・口 */
+.cheek{fill:var(--blush);opacity:0;transition:opacity .25s ease}
+.cheek.on{opacity:.8}
+.nose{fill:var(--blush)}
+.whisker{stroke:var(--eye);stroke-width:3;stroke-linecap:round;opacity:.28}
+.ear{fill:var(--ear);stroke:var(--eye);stroke-width:3;stroke-linejoin:round;opacity:.9}
+.ear-in{fill:var(--blush);opacity:.5}
+.mouth{fill:none;stroke:var(--eye);stroke-width:9;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .2s ease}
+.mouth.on{opacity:1}
+.mouth-fill{fill:#0a1022;stroke:var(--eye);stroke-width:7;opacity:0;transition:opacity .2s ease}
+.mouth-fill.on{opacity:1}
+.tongue{fill:var(--blush);opacity:0;transition:opacity .2s ease}
+.tongue.on{opacity:1}
+
+/* 吹き出し */
+#bubble{
+  position:fixed;left:50%;top:9%;transform:translateX(-50%) translateY(-6px) scale(.9);
+  background:var(--panel);color:var(--ink);border:1px solid rgba(124,242,221,.35);
+  padding:.5em .95em;border-radius:999px;font-size:clamp(15px,3.4vmin,26px);font-weight:700;
+  letter-spacing:.02em;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;
+  box-shadow:0 6px 24px rgba(0,0,0,.4);white-space:nowrap;z-index:5;
+}
+#bubble.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+
+/* 時計 */
+#clock{
+  position:fixed;top:4%;right:5%;font-size:clamp(14px,3.6vmin,30px);font-weight:700;
+  font-variant-numeric:tabular-nums;color:var(--ink);opacity:.55;letter-spacing:.04em;z-index:4;
+  text-shadow:0 1px 8px rgba(0,0,0,.5);
+}
+#clock.off{display:none}
+
+/* 浮かぶハート/Zzz */
+.fx{position:fixed;z-index:3;pointer-events:none;font-size:clamp(18px,4.5vmin,34px);will-change:transform,opacity}
+@keyframes floatup{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translateY(-80px) scale(1.1)}}
+@keyframes sleepz{0%{opacity:0;transform:translate(0,0) scale(.7)}20%{opacity:.9}100%{opacity:0;transform:translate(26px,-54px) scale(1.15)}}
+@keyframes sparkle{0%{opacity:0;transform:scale(.3) rotate(0)}30%{opacity:1}100%{opacity:0;transform:scale(1.4) rotate(40deg)}}
+
+/* 操作列 */
+#bar{
+  position:fixed;left:50%;bottom:4%;transform:translateX(-50%);
+  display:flex;gap:10px;z-index:6;opacity:0;transition:opacity .35s ease;pointer-events:none;
+}
+#bar.show{opacity:1;pointer-events:auto}
+.btn{
+  width:clamp(40px,9vmin,54px);height:clamp(40px,9vmin,54px);border-radius:50%;
+  border:1px solid rgba(124,242,221,.3);background:var(--panel);color:var(--ink);
+  font-size:clamp(16px,4vmin,24px);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;backdrop-filter:blur(6px);transition:transform .12s ease,background .2s;
+}
+.btn:hover{background:rgba(124,242,221,.14)}
+.btn:active{transform:scale(.9)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.active{color:var(--accent);border-color:var(--accent)}
+
+@media (prefers-reduced-motion:reduce){
+  .face-anim{animation:none}
+  .eyes-look,.eyes,.eye,.cheek,.mouth{transition:none}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="face" viewBox="0 0 480 240" preserveAspectRatio="xMidYMid meet" aria-label="猫ロボットの顔">
+    <g class="face-anim">
+      <!-- 耳 -->
+      <g>
+        <path class="ear" d="M124 66 Q122 30 134 10 Q168 22 192 50"/>
+        <path class="ear-in" d="M136 56 Q134 36 141 25 Q160 33 174 49 Z"/>
+        <path class="ear" d="M356 66 Q358 30 346 10 Q312 22 288 50"/>
+        <path class="ear-in" d="M344 56 Q346 36 339 25 Q320 33 306 49 Z"/>
+      </g>
+
+      <!-- ひげ -->
+      <g>
+        <line class="whisker" x1="150" y1="150" x2="78" y2="140"/>
+        <line class="whisker" x1="150" y1="160" x2="74" y2="162"/>
+        <line class="whisker" x1="150" y1="170" x2="80" y2="184"/>
+        <line class="whisker" x1="330" y1="150" x2="402" y2="140"/>
+        <line class="whisker" x1="330" y1="160" x2="406" y2="162"/>
+        <line class="whisker" x1="330" y1="170" x2="400" y2="184"/>
+      </g>
+
+      <!-- ほっぺ -->
+      <ellipse class="cheek" cx="150" cy="166" rx="23" ry="12"/>
+      <ellipse class="cheek" cx="330" cy="166" rx="23" ry="12"/>
+
+      <!-- 目 -->
+      <g class="eyes-look">
+        <g class="eyes glow">
+          <!-- 左目 -->
+          <rect class="eye eye-fill e-open l on" x="140" y="74" width="70" height="92" rx="34"/>
+          <path class="eye eye-stroke e-happy l" d="M142 128 Q175 78 208 128"/>
+          <path class="eye eye-stroke e-sleepy l" d="M142 120 Q175 150 208 120"/>
+          <circle class="eye eye-fill e-surprise l" cx="175" cy="120" r="48"/>
+          <path class="eye eye-fill e-love l" d="M175 150 C150 128 150 96 175 104 C200 96 200 128 175 150 Z"/>
+          <!-- 右目 -->
+          <rect class="eye eye-fill e-open r on" x="270" y="74" width="70" height="92" rx="34"/>
+          <path class="eye eye-stroke e-happy r" d="M272 128 Q305 78 338 128"/>
+          <path class="eye eye-stroke e-sleepy r" d="M272 120 Q305 150 338 120"/>
+          <circle class="eye eye-fill e-surprise r" cx="305" cy="120" r="48"/>
+          <path class="eye eye-fill e-love r" d="M305 150 C280 128 280 96 305 104 C330 96 330 128 305 150 Z"/>
+        </g>
+      </g>
+
+      <!-- 鼻 -->
+      <path class="nose" d="M240 150 l9 7 -9 8 -9 -8 Z"/>
+
+      <!-- 口 -->
+      <path class="mouth m-cat on" d="M222 176 Q232 190 240 178 Q248 190 258 176"/>
+      <path class="mouth m-smile" d="M212 176 Q240 208 268 176"/>
+      <path class="mouth m-small" d="M230 180 Q240 186 250 180"/>
+      <ellipse class="mouth-fill m-o" cx="240" cy="184" rx="15" ry="13"/>
+      <path class="tongue m-o-tongue" d="M229 188 Q240 206 251 188 Z"/>
+    </g>
+  </svg>
+</div>
+
+<div id="bubble"></div>
+<div id="clock">--:--</div>
+
+<div id="bar">
+  <button class="btn" id="bSound" title="鳴き声">🔈</button>
+  <button class="btn active" id="bClock" title="時計">🕘</button>
+  <button class="btn" id="bFull" title="全画面">⛶</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const svg=document.getElementById('face');
+  const anim=svg.querySelector('.face-anim');
+  const eyes=svg.querySelector('.eyes');
+  const look=svg.querySelector('.eyes-look');
+  const bubble=document.getElementById('bubble');
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+  // 表情プリセット: 目 / 口 / ほっぺ / おまけ / セリフ
+  const EMO={
+    neutral :{eye:'e-open',   mouth:'m-cat'},
+    happy   :{eye:'e-happy',  mouth:'m-smile', cheek:1, say:['うれしいにゃ♪','やっほー！','ごきげん♪']},
+    love    :{eye:'e-love',   mouth:'m-smile', cheek:1, fx:'heart', say:['だいすき♡','なでなで♡']},
+    sleepy  :{eye:'e-sleepy', mouth:'m-small', fx:'zzz', say:['ねむいにゃ…','ふぁ〜…']},
+    surprise:{eye:'e-surprise',mouth:'m-o',    say:['にゃっ!?','びっくりした！']},
+    nya     :{eye:'e-happy',  mouth:'m-o-tongue', cheek:1, fx:'spark', say:['にゃ〜ん','あそぼ！','よんだ？']},
+    wink    :{eye:'wink',     mouth:'m-smile', cheek:1, say:['ウインク☆','ね♪']}
+  };
+
+  function setEye(name){
+    svg.querySelectorAll('.eye').forEach(e=>e.classList.remove('on'));
+    if(name==='wink'){
+      svg.querySelector('.e-happy.l').classList.add('on');
+      svg.querySelector('.e-open.r').classList.add('on');
+    }else{
+      svg.querySelectorAll('.'+name).forEach(e=>e.classList.add('on'));
+    }
+  }
+  function setMouth(name){
+    svg.querySelectorAll('.mouth,.mouth-fill,.tongue').forEach(m=>m.classList.remove('on'));
+    if(name==='m-o-tongue'){
+      svg.querySelector('.m-o').classList.add('on');
+      svg.querySelector('.m-o-tongue').classList.add('on');
+    }else{
+      svg.querySelector('.'+name).classList.add('on');
+    }
+  }
+  let cheekTimer;
+  function setCheek(on){
+    svg.querySelectorAll('.cheek').forEach(c=>c.classList.toggle('on',!!on));
+  }
+
+  let current='neutral', busy=false;
+  function express(name,hold){
+    const e=EMO[name]||EMO.neutral;
+    current=name;
+    setEye(e.eye); setMouth(e.mouth); setCheek(e.cheek);
+    if(e.say) say(pick(e.say));
+    if(e.fx) burstFx(e.fx);
+    if(hold){
+      busy=true;
+      clearTimeout(cheekTimer);
+      cheekTimer=setTimeout(()=>{busy=false; toNeutral();}, hold);
+    }
+  }
+  function toNeutral(){ if(!busy) express('neutral'); }
+
+  // まばたき
+  function blink(){
+    if(reduce) return;
+    eyes.classList.add('blink');
+    setTimeout(()=>eyes.classList.remove('blink'),150);
+  }
+  function scheduleBlink(){
+    setTimeout(()=>{ blink(); if(Math.random()<0.25) setTimeout(blink,340); scheduleBlink(); },
+      1800+Math.random()*4200);
+  }
+
+  // 視線
+  function lookAround(){
+    if(reduce){ scheduleLook(); return; }
+    const x=(Math.random()*2-1)*26, y=(Math.random()*2-1)*10;
+    look.style.transform=`translate(${x}px,${y}px)`;
+    setTimeout(()=>{ look.style.transform='translate(0,0)'; }, 1100+Math.random()*900);
+    scheduleLook();
+  }
+  function scheduleLook(){ setTimeout(lookAround, 3500+Math.random()*4500); }
+
+  // 自動で表情を巡回
+  const CYCLE=['happy','love','sleepy','surprise','nya','wink'];
+  function scheduleMood(){
+    setTimeout(()=>{
+      if(!busy){ express(pick(CYCLE)); setTimeout(toNeutral, 2600+Math.random()*1500); }
+      scheduleMood();
+    }, 5000+Math.random()*4000);
+  }
+
+  // セリフ
+  let bubbleTimer;
+  function say(t){
+    bubble.textContent=t; bubble.classList.add('show');
+    clearTimeout(bubbleTimer);
+    bubbleTimer=setTimeout(()=>bubble.classList.remove('show'),2200);
+  }
+
+  // おまけ演出
+  function pick(a){return a[Math.floor(Math.random()*a.length)];}
+  function burstFx(kind){
+    const n=kind==='zzz'?3:kind==='spark'?5:4;
+    for(let i=0;i<n;i++){
+      const el=document.createElement('div');
+      el.className='fx';
+      const cx=innerWidth/2, cy=innerHeight*0.42;
+      const dx=(Math.random()*2-1)*innerWidth*0.16;
+      el.style.left=(cx+dx)+'px'; el.style.top=cy+'px';
+      let dur=1600;
+      if(kind==='heart'){el.textContent='♡';el.style.color='var(--blush)';el.style.animation=`floatup ${1400+Math.random()*700}ms ease-out forwards`;}
+      else if(kind==='zzz'){el.textContent='Z';el.style.color='var(--ink)';el.style.animation=`sleepz ${1800+i*300}ms ease-out forwards`;el.style.animationDelay=(i*220)+'ms';}
+      else {el.textContent='✦';el.style.color='var(--accent)';el.style.animation=`sparkle ${700+Math.random()*500}ms ease-out forwards`;dur=1300;}
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(),dur+i*320+200);
+    }
+  }
+
+  // タッチ反応
+  const REACT=['happy','love','nya','surprise','wink'];
+  function pet(){
+    anim.classList.remove('bounce'); void anim.offsetWidth; anim.classList.add('bounce');
+    express(pick(REACT), 2200);
+    chirp();
+  }
+  svg.addEventListener('pointerdown',e=>{e.preventDefault();pet();});
+
+  // 鳴き声(消音可・既定オフ)
+  let sound=false, actx;
+  function chirp(){
+    if(!sound) return;
+    try{
+      actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+      const base=520+Math.random()*80;
+      [0,1].forEach(i=>{
+        const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime+i*0.12;
+        o.type='sine'; o.frequency.setValueAtTime(base+i*180,t);
+        o.frequency.exponentialRampToValueAtTime(base+i*180+120,t+0.1);
+        g.gain.setValueAtTime(0.0001,t);
+        g.gain.exponentialRampToValueAtTime(0.16,t+0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+        o.connect(g).connect(actx.destination); o.start(t); o.stop(t+0.18);
+      });
+    }catch(_){}
+  }
+
+  // 時計
+  const clock=document.getElementById('clock');
+  let showClock=true;
+  function tick(){
+    const d=new Date();
+    clock.textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  }
+  setInterval(tick,1000); tick();
+
+  // 操作列(タッチで数秒だけ表示)
+  const bar=document.getElementById('bar');
+  const bSound=document.getElementById('bSound'),bClock=document.getElementById('bClock'),bFull=document.getElementById('bFull');
+  let barTimer,curTimer;
+  function wake(){
+    bar.classList.add('show'); document.body.classList.remove('hidecursor');
+    clearTimeout(barTimer); barTimer=setTimeout(()=>bar.classList.remove('show'),4000);
+    clearTimeout(curTimer); curTimer=setTimeout(()=>document.body.classList.add('hidecursor'),4000);
+  }
+  ['pointermove','pointerdown','keydown'].forEach(ev=>addEventListener(ev,wake));
+
+  bSound.addEventListener('pointerdown',e=>{e.stopPropagation();});
+  bSound.addEventListener('click',()=>{
+    sound=!sound; bSound.textContent=sound?'🔊':'🔈'; bSound.classList.toggle('active',sound);
+    if(sound) chirp();
+  });
+  bClock.addEventListener('pointerdown',e=>{e.stopPropagation();});
+  bClock.addEventListener('click',()=>{
+    showClock=!showClock; clock.classList.toggle('off',!showClock); bClock.classList.toggle('active',showClock);
+  });
+  bFull.addEventListener('pointerdown',e=>{e.stopPropagation();});
+  bFull.addEventListener('click',()=>{
+    const el=document.documentElement;
+    if(!document.fullscreenElement){ (el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el); }
+    else{ (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document); }
+  });
+
+  // 画面を消さない(対応ブラウザのみ)
+  async function keepAwake(){
+    try{ if('wakeLock' in navigator && document.visibilityState==='visible') await navigator.wakeLock.request('screen'); }catch(_){}
+  }
+  document.addEventListener('visibilitychange',keepAwake);
+  addEventListener('pointerdown',keepAwake);
+  keepAwake();
+
+  // 起動
+  express('neutral');
+  setTimeout(()=>express('happy',2600),700);
+  scheduleBlink(); scheduleLook(); scheduleMood(); wake();
+})();
+</script>
+</body>
+</html>
