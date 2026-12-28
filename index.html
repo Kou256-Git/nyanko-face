@@ -9,17 +9,26 @@
 <meta name="theme-color" content="#000000">
 <meta name="description" content="画面いっぱいに表示する、表情豊かな猫ロボットの顔。">
 <style>
-/* 白と黒だけで描く / レイアウト: 画面中央に顔1つ + 自動で隠れる小さな操作列 */
+/* 単一ダークテーマで世界観を固定 / レイアウト: 画面中央に顔1つ + 自動で隠れる小さな操作列 */
 :root{
   color-scheme: dark;
-  --bg:#000;
-  --fg:#fff;
+  --bg1:#000;            /* 黒 */
+  --bg2:#000;            /* 黒 */
+  --eye:#fff;            /* 白く光る目 */
+  --eye-dim:#999;
+  --eye-glow:rgba(255,255,255,.38);
+  --blush:#a6a6a6;       /* ほっぺ・鼻 */
+  --accent:#fff;      /* 時計・きらめき */
+  --ear:none;
+  --ink:#fff;         /* 文字 */
+  --panel:rgba(0,0,0,.8);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{
-  background:var(--bg);
-  color:var(--fg);
+  background:
+    radial-gradient(60% 90% at 50% 46%, var(--bg2) 0%, var(--bg1) 70%);
+  color:var(--ink);
   font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic UI",system-ui,sans-serif;
   overflow:hidden;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
@@ -36,44 +45,44 @@ body.hidecursor{cursor:none}
 .bounce{animation:bounce .5s ease}
 @keyframes bounce{0%{transform:scale(1)}30%{transform:scale(1.07) translateY(-2%)}60%{transform:scale(.98)}100%{transform:scale(1)}}
 
-/* 顔: 黒地に細い白線。パーツは中央に寄せる */
-.ln{fill:none;stroke:var(--fg);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
-.thin{stroke-width:5}
-.w{fill:var(--fg)}
-.b{fill:var(--bg)}
-.part{opacity:0;transition:opacity .1s ease}
-.part.on{opacity:1}
-.ear{transform-box:fill-box}
-.ear.l{transform-origin:70% 100%}
-.ear.r{transform-origin:30% 100%}
-.ear.l.twitch{animation:twl .45s ease}
-.ear.r.twitch{animation:twr .45s ease}
-@keyframes twl{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}55%{transform:rotate(3deg)}}
-@keyframes twr{0%,100%{transform:rotate(0)}25%{transform:rotate(7deg)}55%{transform:rotate(-3deg)}}
-.features{transition:transform .45s cubic-bezier(.3,.7,.3,1)}
-.shine{transition:transform .35s cubic-bezier(.3,.7,.3,1)}
-.eyes{transform-box:fill-box;transform-origin:center;transition:transform .09s ease}
-.eyes.blink{transform:scaleY(.07)}
-.jaw{transform-box:fill-box;transform-origin:50% 0}
-.meow .jaw{animation:meow .32s ease-in-out 4}
-@keyframes meow{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.45)}}
-.teary{transform-box:fill-box;transform-origin:center;animation:teary .5s ease-in-out infinite alternate}
-@keyframes teary{from{transform:translate(-1px,0) scale(1)}to{transform:translate(1.5px,1px) scale(1.07)}}
+/* 目 */
+.eyes-look{transform-box:fill-box;transform-origin:center;transition:transform .55s cubic-bezier(.3,.7,.3,1)}
+.eyes{transform-box:fill-box;transform-origin:center;transition:transform .14s ease}
+.eyes.blink{transform:scaleY(.08)}
+.eye{opacity:0;transition:opacity .2s ease}
+.eye.on{opacity:1}
+.eye-fill{fill:var(--eye)}
+.eye-stroke{fill:none;stroke:var(--eye);stroke-width:17;stroke-linecap:round;stroke-linejoin:round}
+.glow{filter:drop-shadow(0 0 10px var(--eye-glow)) drop-shadow(0 0 22px var(--eye-glow))}
+
+/* ほっぺ・鼻・ひげ・耳・口 */
+.cheek{fill:var(--blush);opacity:0;transition:opacity .25s ease}
+.cheek.on{opacity:.8}
+.nose{fill:var(--blush)}
+.whisker{stroke:var(--eye);stroke-width:3;stroke-linecap:round;opacity:.28}
+.ear{fill:none;stroke:var(--eye);stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
+.mouth{fill:none;stroke:var(--eye);stroke-width:9;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .2s ease}
+.mouth.on{opacity:1}
+.mouth-fill{fill:#000;stroke:var(--eye);stroke-width:7;opacity:0;transition:opacity .2s ease}
+.mouth-fill.on{opacity:1}
+.tongue{fill:var(--blush);opacity:0;transition:opacity .2s ease}
+.tongue.on{opacity:1}
 
 /* 吹き出し */
 #bubble{
-  position:fixed;right:3%;bottom:4%;transform:translateY(6px) scale(.9);
-  background:var(--fg);color:var(--bg);
-  padding:.3em .95em;border-radius:999px;font-size:clamp(15px,3.4vmin,26px);font-weight:700;
+  position:fixed;left:50%;top:9%;transform:translateX(-50%) translateY(-6px) scale(.9);
+  background:var(--panel);color:var(--ink);border:1px solid rgba(255,255,255,.35);
+  padding:.5em .95em;border-radius:999px;font-size:clamp(15px,3.4vmin,26px);font-weight:700;
   letter-spacing:.02em;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;
-  white-space:nowrap;z-index:5;
+  box-shadow:0 6px 24px rgba(0,0,0,.4);white-space:nowrap;z-index:5;
 }
-#bubble.show{opacity:1;transform:none}
+#bubble.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
 
 /* 時計 */
 #clock{
-  position:fixed;top:3%;right:3%;font-size:clamp(14px,3.6vmin,30px);font-weight:700;
-  font-variant-numeric:tabular-nums;color:var(--fg);letter-spacing:.04em;z-index:4;
+  position:fixed;top:4%;right:5%;font-size:clamp(14px,3.6vmin,30px);font-weight:700;
+  font-variant-numeric:tabular-nums;color:var(--ink);opacity:.55;letter-spacing:.04em;z-index:4;
+  text-shadow:0 1px 8px rgba(0,0,0,.5);
 }
 #clock.off{display:none}
 
@@ -85,28 +94,28 @@ body.hidecursor{cursor:none}
 
 /* 操作列 */
 #bar{
-  position:fixed;left:3%;bottom:4%;
+  position:fixed;left:50%;bottom:4%;transform:translateX(-50%);
   display:flex;gap:10px;z-index:6;opacity:0;transition:opacity .35s ease;pointer-events:none;
 }
 #bar.show{opacity:1;pointer-events:auto}
 .btn{
   width:clamp(40px,9vmin,54px);height:clamp(40px,9vmin,54px);border-radius:50%;
-  border:2px solid var(--fg);background:var(--bg);color:var(--fg);
+  border:1px solid rgba(255,255,255,.3);background:var(--panel);color:var(--ink);
   font-size:clamp(16px,4vmin,24px);display:flex;align-items:center;justify-content:center;
-  cursor:pointer;padding:0;transition:transform .12s ease;
+  cursor:pointer;backdrop-filter:blur(6px);transition:transform .12s ease,background .2s;
 }
+.btn:hover{background:rgba(255,255,255,.14)}
 .btn svg{width:52%;height:52%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .btn:active{transform:scale(.9)}
-.btn:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
-.btn.active{color:var(--bg);background:var(--fg)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.active{color:var(--accent);border-color:var(--accent)}
 
 /* アプリとして開いたときは全画面ボタンを出さない(Androidの案内表示を避ける) */
 @media (display-mode:standalone){#bFull{display:none}}
 
 @media (prefers-reduced-motion:reduce){
   .face-anim{animation:none}
-  .features,.shine,.eyes,.part{transition:none}
-  .teary,.meow .jaw,.ear.twitch{animation:none}
+  .eyes-look,.eyes,.eye,.cheek,.mouth{transition:none}
 }
 </style>
 </head>
@@ -114,58 +123,53 @@ body.hidecursor{cursor:none}
 <div id="stage">
   <svg id="face" viewBox="0 0 480 240" preserveAspectRatio="xMidYMid meet" aria-label="猫ロボットの顔">
     <g class="face-anim">
-      <!-- 頭の輪郭と耳 -->
-      <g>
-        <path class="ln" d="M150 47 Q240 34 330 47"/>
-        <path class="ln" d="M64 94 C42 126 32 184 42 250"/>
-        <path class="ln" d="M416 94 C438 126 448 184 438 250"/>
-        <g class="ear l"><path class="ln" d="M64 94 C70 70 70 44 77 22 Q81 10 92 16 C112 27 132 38 150 47"/><path class="ln thin" d="M88 62 L92 39 L113 50"/></g>
-        <g class="ear r"><path class="ln" d="M416 94 C410 70 410 44 403 22 Q399 10 388 16 C368 27 348 38 330 47"/><path class="ln thin" d="M392 62 L388 39 L367 50"/></g>
+      <!-- 耳(「へ」の字) -->
+      <g class="glow">
+        <path class="ear" d="M124 50 L144 22 Q149 16 156 20 L188 38"/>
+        <path class="ear" d="M356 50 L336 22 Q331 16 324 20 L292 38"/>
       </g>
 
-      <g transform="translate(240 142) scale(1.12) translate(-240 -130)"><g class="features">
-        <!-- ひげ(短く2本ずつ) -->
-        <path class="ln thin" d="M92 148 L114 152 M94 168 L115 166 M388 148 L366 152 M386 168 L365 166"/>
+      <!-- ひげ -->
+      <g>
+        <line class="whisker" x1="150" y1="150" x2="78" y2="140"/>
+        <line class="whisker" x1="150" y1="160" x2="74" y2="162"/>
+        <line class="whisker" x1="150" y1="170" x2="80" y2="184"/>
+        <line class="whisker" x1="330" y1="150" x2="402" y2="140"/>
+        <line class="whisker" x1="330" y1="160" x2="406" y2="162"/>
+        <line class="whisker" x1="330" y1="170" x2="400" y2="184"/>
+      </g>
 
-        <!-- 眉 -->
-        <path class="part brow ln thin b-soft" d="M172 65 Q180 60 188 63 M308 65 Q300 60 292 63"/>
-        <path class="part brow ln thin b-up" d="M168 59 Q178 51 188 55 M312 59 Q302 51 292 55"/>
-        <path class="part brow ln thin b-sad" d="M160 70 Q172 67 186 58 M320 70 Q308 67 294 58"/>
-        <path class="part brow ln b-angry" d="M158 62 L190 74 M322 62 L290 74"/>
+      <!-- ほっぺ -->
+      <ellipse class="cheek" cx="150" cy="166" rx="23" ry="12"/>
+      <ellipse class="cheek" cx="330" cy="166" rx="23" ry="12"/>
 
-        <!-- 目 -->
-        <g class="eyes">
-            <g class="part eye e-open l"><circle class="ln" cx="178" cy="118" r="40"/><g class="shine"><circle class="w" cx="167" cy="104" r="11"/><circle class="w" cx="191" cy="130" r="5"/></g></g>
-            <g class="part eye e-open r"><circle class="ln" cx="302" cy="118" r="40"/><g class="shine"><circle class="w" cx="291" cy="104" r="11"/><circle class="w" cx="315" cy="130" r="5"/></g></g>
-            <g class="part eye e-sad l"><circle class="ln" cx="178" cy="118" r="40"/><g class="teary"><circle class="w" cx="167" cy="102" r="13"/><circle class="w" cx="193" cy="122" r="7"/><circle class="w" cx="170" cy="134" r="5"/><path class="w" d="M151 141 Q178 148 205 141 Q192 153 178 153 Q164 153 151 141 Z"/></g></g>
-            <g class="part eye e-sad r"><circle class="ln" cx="302" cy="118" r="40"/><g class="teary"><circle class="w" cx="291" cy="102" r="13"/><circle class="w" cx="317" cy="122" r="7"/><circle class="w" cx="294" cy="134" r="5"/><path class="w" d="M275 141 Q302 148 329 141 Q316 153 302 153 Q288 153 275 141 Z"/></g></g>
-            <g class="part eye e-surprise l"><circle class="ln" cx="178" cy="118" r="40"/><circle class="w" cx="178" cy="118" r="10"/></g>
-            <g class="part eye e-surprise r"><circle class="ln" cx="302" cy="118" r="40"/><circle class="w" cx="302" cy="118" r="10"/></g>
-            <g class="part eye e-angry l"><path class="ln" d="M149 90 L217 110 A40 40 0 1 1 149 90 Z"/><circle class="w" cx="188" cy="122" r="8"/></g>
-            <g class="part eye e-angry r"><g transform="matrix(-1 0 0 1 480 0)"><path class="ln" d="M149 90 L217 110 A40 40 0 1 1 149 90 Z"/><circle class="w" cx="188" cy="122" r="8"/></g></g>
-            <g class="part eye e-happy l"><path class="ln" d="M140 128 Q178 74 216 128"/></g>
-            <g class="part eye e-happy r"><g transform="matrix(-1 0 0 1 480 0)"><path class="ln" d="M140 128 Q178 74 216 128"/></g></g>
-            <g class="part eye e-sleepy l"><path class="ln" d="M140 112 Q178 156 216 112"/></g>
-            <g class="part eye e-sleepy r"><g transform="matrix(-1 0 0 1 480 0)"><path class="ln" d="M140 112 Q178 156 216 112"/></g></g>
-            <g class="part eye e-squint l"><path class="ln" d="M148 94 L206 118 L148 142"/></g>
-            <g class="part eye e-squint r"><g transform="matrix(-1 0 0 1 480 0)"><path class="ln" d="M148 94 L206 118 L148 142"/></g></g>
-            <g class="part eye e-love l"><path class="w" d="M178 158 C128 126 132 82 156 82 C168 82 175 90 178 98 C181 90 188 82 200 82 C224 82 228 126 178 158 Z"/></g>
-            <g class="part eye e-love r"><g transform="matrix(-1 0 0 1 480 0)"><path class="w" d="M178 158 C128 126 132 82 156 82 C168 82 175 90 178 98 C181 90 188 82 200 82 C224 82 228 126 178 158 Z"/></g></g>
+      <!-- 目 -->
+      <g class="eyes-look">
+        <g class="eyes glow">
+          <!-- 左目 -->
+          <rect class="eye eye-fill e-open l on" x="140" y="74" width="70" height="92" rx="34"/>
+          <path class="eye eye-stroke e-happy l" d="M142 128 Q175 78 208 128"/>
+          <path class="eye eye-stroke e-sleepy l" d="M142 120 Q175 150 208 120"/>
+          <circle class="eye eye-fill e-surprise l" cx="175" cy="120" r="48"/>
+          <path class="eye eye-fill e-love l" d="M175 162 C119 126 125 80 153 80 C165 80 172 88 175 97 C178 88 185 80 197 80 C225 80 231 126 175 162 Z"/>
+          <!-- 右目 -->
+          <rect class="eye eye-fill e-open r on" x="270" y="74" width="70" height="92" rx="34"/>
+          <path class="eye eye-stroke e-happy r" d="M272 128 Q305 78 338 128"/>
+          <path class="eye eye-stroke e-sleepy r" d="M272 120 Q305 150 338 120"/>
+          <circle class="eye eye-fill e-surprise r" cx="305" cy="120" r="48"/>
+          <path class="eye eye-fill e-love r" d="M305 162 C249 126 255 80 283 80 C295 80 302 88 305 97 C308 88 315 80 327 80 C355 80 361 126 305 162 Z"/>
         </g>
+      </g>
 
-        <!-- 照れ -->
-        <path class="part cheek ln thin" d="M134 184 l7 -13 M147 186 l7 -13 M160 187 l7 -13 M320 187 l-7 -13 M333 186 l-7 -13 M346 184 l-7 -13"/>
+      <!-- 鼻 -->
+      <path class="nose" d="M240 150 l9 7 -9 8 -9 -8 Z"/>
 
-        <!-- 口 -->
-        <path class="part mouth ln m-cat" d="M215 162 Q217 176 228 176 Q239 176 240 164 Q241 176 252 176 Q263 176 265 162"/>
-        <g class="part mouth m-open">
-          <g class="jaw"><path class="ln" d="M224 176 Q223 207 240 207 Q257 207 256 176"/><path class="w" d="M229 197 Q240 184 251 197 Q248 206 240 206 Q232 206 229 197 Z"/></g>
-          <path class="ln" d="M213 163 Q216 176 228 176 Q239 176 240 164 Q241 176 252 176 Q264 176 267 163"/>
-        </g>
-        <ellipse class="part mouth ln m-o" cx="240" cy="180" rx="10" ry="13"/>
-        <path class="part mouth ln m-sad" d="M224 182 Q240 164 256 182"/>
-        <path class="part mouth ln m-angry" d="M214 178 L227 168 L240 178 L253 168 L266 178"/>
-      </g></g>
+      <!-- 口 -->
+      <path class="mouth m-cat on" d="M222 176 Q232 190 240 178 Q248 190 258 176"/>
+      <path class="mouth m-smile" d="M212 176 Q240 208 268 176"/>
+      <path class="mouth m-small" d="M230 180 Q240 186 250 180"/>
+      <ellipse class="mouth-fill m-o" cx="240" cy="184" rx="15" ry="13"/>
+      <path class="tongue m-o-tongue" d="M229 188 Q240 206 251 188 Z"/>
     </g>
   </svg>
 </div>
@@ -185,43 +189,50 @@ body.hidecursor{cursor:none}
   const svg=document.getElementById('face');
   const anim=svg.querySelector('.face-anim');
   const eyes=svg.querySelector('.eyes');
-  const look=svg.querySelector('.features');
+  const look=svg.querySelector('.eyes-look');
   const bubble=document.getElementById('bubble');
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   // 表情プリセット: 目 / 口 / ほっぺ / おまけ / セリフ
   const EMO={
-    neutral :{eye:'open',     mouth:'cat',  brow:'soft'},
-    happy   :{eye:'happy',    mouth:'open', brow:'soft', say:['うれしいにゃ♪','ごきげんにゃ♪']},
-    laugh   :{eye:'squint',   mouth:'open', brow:'soft', meow:1, say:['にゃはは！','くすぐったいにゃ〜']},
-    meow    :{eye:'open',     mouth:'open', brow:'up',   meow:1, say:['にゃ〜ん','あそぶにゃ！','よんだにゃ？']},
-    wink    :{eye:'wink',     mouth:'cat',  brow:'soft', fx:'spark', say:['にゃん☆']},
-    love    :{eye:'love',     mouth:'open', brow:'soft', cheek:1, fx:'heart', say:['だいすきにゃ♥','もっとなでてにゃ♥']},
-    shy     :{eye:'sleepy',   mouth:'cat',  brow:'soft', cheek:1, say:['てれるにゃ…','えへへにゃ']},
-    sleepy  :{eye:'sleepy',   mouth:'cat',  brow:'soft', fx:'zzz', say:['ねむいにゃ…']},
-    surprise:{eye:'surprise', mouth:'o',    brow:'up',   say:['にゃっ!?']},
-    sad     :{eye:'sad',      mouth:'sad',  brow:'sad',  say:['さみしいにゃ…']},
-    angry   :{eye:'angry',    mouth:'angry',brow:'angry',say:['おこるにゃ！']}
+    neutral :{eye:'e-open',   mouth:'m-cat'},
+    happy   :{eye:'e-happy',  mouth:'m-smile', cheek:1, say:['うれしいにゃ♪','やっほー！','ごきげん♪']},
+    love    :{eye:'e-love',   mouth:'m-smile', cheek:1, fx:'heart', say:['だいすき♡','なでなで♡']},
+    sleepy  :{eye:'e-sleepy', mouth:'m-small', fx:'zzz', say:['ねむいにゃ…','ふぁ〜…']},
+    surprise:{eye:'e-surprise',mouth:'m-o',    say:['にゃっ!?','びっくりした！']},
+    nya     :{eye:'e-happy',  mouth:'m-o-tongue', cheek:1, fx:'spark', say:['にゃ〜ん','あそぼ！','よんだ？']},
+    wink    :{eye:'wink',     mouth:'m-smile', cheek:1, say:['ウインク☆','ね♪']}
   };
 
-  const all=q=>svg.querySelectorAll(q);
-  function show(group,q){ all(group).forEach(e=>e.classList.remove('on')); all(q).forEach(e=>e.classList.add('on')); }
-  function setFace(e){
-    show('.eye', e.eye==='wink' ? '.e-open.l,.e-squint.r' : '.e-'+e.eye);
-    show('.mouth','.m-'+e.mouth);
-    show('.brow','.b-'+e.brow);
-    all('.cheek').forEach(c=>c.classList.toggle('on',!!e.cheek));
-    svg.classList.remove('meow'); if(e.meow){ void svg.getBoundingClientRect(); svg.classList.add('meow'); }
+  function setEye(name){
+    svg.querySelectorAll('.eye').forEach(e=>e.classList.remove('on'));
+    if(name==='wink'){
+      svg.querySelector('.e-happy.l').classList.add('on');
+      svg.querySelector('.e-open.r').classList.add('on');
+    }else{
+      svg.querySelectorAll('.'+name).forEach(e=>e.classList.add('on'));
+    }
+  }
+  function setMouth(name){
+    svg.querySelectorAll('.mouth,.mouth-fill,.tongue').forEach(m=>m.classList.remove('on'));
+    if(name==='m-o-tongue'){
+      svg.querySelector('.m-o').classList.add('on');
+      svg.querySelector('.m-o-tongue').classList.add('on');
+    }else{
+      svg.querySelector('.'+name).classList.add('on');
+    }
+  }
+  let cheekTimer;
+  function setCheek(on){
+    svg.querySelectorAll('.cheek').forEach(c=>c.classList.toggle('on',!!on));
   }
 
-  let cheekTimer;
   let current='neutral', busy=false;
-  function express(name,hold,talk){
+  function express(name,hold){
     const e=EMO[name]||EMO.neutral;
     current=name;
-    setFace(e);
-    if(name!=='neutral'){ gaze(0,0); twitch(); }
-    if(talk && e.say) say(pick(e.say));
+    setEye(e.eye); setMouth(e.mouth); setCheek(e.cheek);
+    if(e.say) say(pick(e.say));
     if(e.fx) burstFx(e.fx);
     if(hold){
       busy=true;
@@ -242,28 +253,18 @@ body.hidecursor{cursor:none}
       1800+Math.random()*4200);
   }
 
-  // 視線(顔のパーツ全体が少し、瞳のきらめきが大きく動く)
-  function gaze(x,y){
-    look.style.transform=`translate(${x*12}px,${y*5}px)`;
-    all('.shine').forEach(p=>p.style.transform=`translate(${x*13}px,${y*9}px)`);
-  }
-  // 耳をぴくっ
-  function twitch(){
-    const e=svg.querySelector(Math.random()<.5?'.ear.l':'.ear.r');
-    e.classList.remove('twitch'); void e.getBoundingClientRect(); e.classList.add('twitch');
-  }
+  // 視線
   function lookAround(){
     if(reduce){ scheduleLook(); return; }
-    if(current!=='neutral'){ scheduleLook(); return; }
-    gaze(Math.random()*2-1, Math.random()*2-1);
-    if(Math.random()<.4) twitch();
-    setTimeout(()=>gaze(0,0), 1100+Math.random()*900);
+    const x=(Math.random()*2-1)*26, y=(Math.random()*2-1)*10;
+    look.style.transform=`translate(${x}px,${y}px)`;
+    setTimeout(()=>{ look.style.transform='translate(0,0)'; }, 1100+Math.random()*900);
     scheduleLook();
   }
   function scheduleLook(){ setTimeout(lookAround, 3500+Math.random()*4500); }
 
   // 自動で表情を巡回
-  const CYCLE=['happy','happy','laugh','meow','wink','wink','love','shy','sleepy','surprise','sad','angry'];
+  const CYCLE=['happy','love','sleepy','surprise','nya','wink'];
   function scheduleMood(){
     setTimeout(()=>{
       if(!busy){ express(pick(CYCLE)); setTimeout(toNeutral, 2600+Math.random()*1500); }
@@ -287,22 +288,22 @@ body.hidecursor{cursor:none}
       const el=document.createElement('div');
       el.className='fx';
       const cx=innerWidth/2, cy=innerHeight*0.42;
-      const side=kind==='zzz'?1:(i%2?1:-1), dx=side*innerWidth*(kind==='zzz'?0.36:0.36+Math.random()*0.1);
+      const dx=(Math.random()*2-1)*innerWidth*0.16;
       el.style.left=(cx+dx)+'px'; el.style.top=cy+'px';
       let dur=1600;
-      if(kind==='heart'){el.textContent='♥';el.style.color='var(--fg)';el.style.animation=`floatup ${1400+Math.random()*700}ms ease-out forwards`;}
-      else if(kind==='zzz'){el.textContent='Z';el.style.color='var(--fg)';el.style.animation=`sleepz ${1800+i*300}ms ease-out forwards`;el.style.animationDelay=(i*220)+'ms';}
-      else {el.textContent='✦';el.style.color='var(--fg)';el.style.animation=`sparkle ${700+Math.random()*500}ms ease-out forwards`;dur=1300;}
+      if(kind==='heart'){el.textContent='♡';el.style.color='var(--blush)';el.style.animation=`floatup ${1400+Math.random()*700}ms ease-out forwards`;}
+      else if(kind==='zzz'){el.textContent='Z';el.style.color='var(--ink)';el.style.animation=`sleepz ${1800+i*300}ms ease-out forwards`;el.style.animationDelay=(i*220)+'ms';}
+      else {el.textContent='✦';el.style.color='var(--accent)';el.style.animation=`sparkle ${700+Math.random()*500}ms ease-out forwards`;dur=1300;}
       document.body.appendChild(el);
       setTimeout(()=>el.remove(),dur+i*320+200);
     }
   }
 
   // タッチ反応
-  const REACT=['happy','laugh','laugh','meow','wink','love','love','shy','surprise'];
+  const REACT=['happy','love','nya','surprise','wink'];
   function pet(){
     anim.classList.remove('bounce'); void anim.offsetWidth; anim.classList.add('bounce');
-    express(pick(REACT), 2600, true);
+    express(pick(REACT), 2200);
     chirp();
   }
   svg.addEventListener('pointerdown',e=>{e.preventDefault();pet();});
@@ -376,7 +377,7 @@ body.hidecursor{cursor:none}
 
   // 起動
   express('neutral');
-  setTimeout(()=>express('happy',2600,true),700);
+  setTimeout(()=>express('happy',2600),700);
   scheduleBlink(); scheduleLook(); scheduleMood(); wake();
 })();
 </script>
