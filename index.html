@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>にゃんこフェイス</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0a1022">
 <meta name="description" content="画面いっぱいに表示する、表情豊かな猫ロボットの顔。">
 <style>
 /* 単一ダークテーマで世界観を固定 / レイアウト: 画面中央に顔1つ + 自動で隠れる小さな操作列 */
@@ -106,6 +109,9 @@ body.hidecursor{cursor:none}
 .btn:active{transform:scale(.9)}
 .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn.active{color:var(--accent);border-color:var(--accent)}
+
+/* アプリとして開いたときは全画面ボタンを出さない(Androidの案内表示を避ける) */
+@media (display-mode:standalone){#bFull{display:none}}
 
 @media (prefers-reduced-motion:reduce){
   .face-anim{animation:none}
@@ -360,8 +366,12 @@ body.hidecursor{cursor:none}
   });
 
   // 画面を消さない(対応ブラウザのみ)
+  let wakeLock=null, waking=false;
   async function keepAwake(){
-    try{ if('wakeLock' in navigator && document.visibilityState==='visible') await navigator.wakeLock.request('screen'); }catch(_){}
+    if(!('wakeLock' in navigator) || document.visibilityState!=='visible' || waking || (wakeLock && !wakeLock.released)) return;
+    waking=true;
+    try{ wakeLock=await navigator.wakeLock.request('screen'); }catch(_){}
+    waking=false;
   }
   document.addEventListener('visibilitychange',keepAwake);
   addEventListener('pointerdown',keepAwake);
