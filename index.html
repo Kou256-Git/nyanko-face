@@ -32,7 +32,7 @@ body{
   font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic UI",system-ui,sans-serif;
   overflow:hidden;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
-  touch-action:manipulation;
+  touch-action:none;
   cursor:default;
 }
 body.hidecursor{cursor:none}
@@ -54,6 +54,26 @@ body.hidecursor{cursor:none}
 .eye-fill{fill:var(--eye)}
 .eye-stroke{fill:none;stroke:var(--eye);stroke-width:17;stroke-linecap:round;stroke-linejoin:round}
 .glow{filter:drop-shadow(0 0 10px var(--eye-glow)) drop-shadow(0 0 22px var(--eye-glow))}
+
+.eye-cut{fill:var(--eye);stroke:var(--eye);stroke-width:8;stroke-linejoin:round}
+
+/* 機嫌による動き */
+.earbox{transform-box:fill-box;transition:transform .3s ease}
+.earbox.l{transform-origin:80% 100%}
+.earbox.r{transform-origin:20% 100%}
+.mad .earbox.l{transform:rotate(-16deg) translateY(5px)}
+.mad .earbox.r{transform:rotate(16deg) translateY(5px)}
+.earbox.twitch{animation:twitch .5s ease}
+@keyframes twitch{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-9deg)}40%,80%{transform:rotate(7deg)}}
+.face-in{transform-box:fill-box;transform-origin:center}
+.shake{animation:shake .5s linear}
+@keyframes shake{0%,100%{transform:translateX(0)}15%,45%,75%{transform:translateX(-7px)}30%,60%,90%{transform:translateX(7px)}}
+.purr{animation:purr .9s ease-in-out infinite}
+@keyframes purr{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg) translateY(2px)}}
+
+/* 夜は暗めに(さわると少しの間だけ明るくなる) */
+#dim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s ease;z-index:10}
+#dim.on{opacity:.55}
 
 /* ほっぺ・鼻・ひげ・耳・口 */
 .cheek{fill:var(--blush);opacity:0;transition:opacity .25s ease}
@@ -114,7 +134,7 @@ body.hidecursor{cursor:none}
 @media (display-mode:standalone){#bFull{display:none}}
 
 @media (prefers-reduced-motion:reduce){
-  .face-anim{animation:none}
+  .face-anim,.earbox{animation:none}
   .eyes-look,.eyes,.eye,.cheek,.mouth{transition:none}
 }
 </style>
@@ -122,11 +142,11 @@ body.hidecursor{cursor:none}
 <body>
 <div id="stage">
   <svg id="face" viewBox="0 0 480 240" preserveAspectRatio="xMidYMid meet" aria-label="猫ロボットの顔">
-    <g class="face-anim">
+    <g class="face-anim"><g class="face-in">
       <!-- 耳(「へ」の字) -->
       <g class="glow">
-        <path class="ear" d="M124 50 L144 22 Q149 16 156 20 L188 38"/>
-        <path class="ear" d="M356 50 L336 22 Q331 16 324 20 L292 38"/>
+        <path class="ear earbox l" d="M124 50 L144 22 Q149 16 156 20 L188 38"/>
+        <path class="ear earbox r" d="M356 50 L336 22 Q331 16 324 20 L292 38"/>
       </g>
 
       <!-- ひげ -->
@@ -152,12 +172,16 @@ body.hidecursor{cursor:none}
           <path class="eye eye-stroke e-sleepy l" d="M142 120 Q175 150 208 120"/>
           <circle class="eye eye-fill e-surprise l" cx="175" cy="120" r="48"/>
           <path class="eye eye-fill e-love l" d="M175 162 C119 126 125 80 153 80 C165 80 172 88 175 97 C178 88 185 80 197 80 C225 80 231 126 175 162 Z"/>
+          <path class="eye eye-cut e-angry l" d="M145 98 L206 120 V132 A30 30 0 0 1 176 162 H174 A30 30 0 0 1 144 132 Z"/>
+          <path class="eye eye-cut e-half l" d="M144 122 H206 V132 A30 30 0 0 1 176 162 H174 A30 30 0 0 1 144 132 Z"/>
           <!-- 右目 -->
           <rect class="eye eye-fill e-open r on" x="270" y="74" width="70" height="92" rx="34"/>
           <path class="eye eye-stroke e-happy r" d="M272 128 Q305 78 338 128"/>
           <path class="eye eye-stroke e-sleepy r" d="M272 120 Q305 150 338 120"/>
           <circle class="eye eye-fill e-surprise r" cx="305" cy="120" r="48"/>
           <path class="eye eye-fill e-love r" d="M305 162 C249 126 255 80 283 80 C295 80 302 88 305 97 C308 88 315 80 327 80 C355 80 361 126 305 162 Z"/>
+          <path class="eye eye-cut e-angry r" d="M335 98 L274 120 V132 A30 30 0 0 0 304 162 H306 A30 30 0 0 0 336 132 Z"/>
+          <path class="eye eye-cut e-half r" d="M336 122 H274 V132 A30 30 0 0 0 304 162 H306 A30 30 0 0 0 336 132 Z"/>
         </g>
       </g>
 
@@ -168,12 +192,16 @@ body.hidecursor{cursor:none}
       <path class="mouth m-cat on" d="M222 176 Q232 190 240 178 Q248 190 258 176"/>
       <path class="mouth m-smile" d="M212 176 Q240 208 268 176"/>
       <path class="mouth m-small" d="M230 180 Q240 186 250 180"/>
+      <path class="mouth m-frown" d="M220 192 Q240 168 260 192"/>
+      <path class="mouth m-pout" d="M228 187 Q240 176 252 187"/>
+      <path class="mouth m-flat" d="M224 184 Q232 178 240 184 Q248 190 256 184"/>
       <ellipse class="mouth-fill m-o" cx="240" cy="184" rx="15" ry="13"/>
       <path class="tongue m-o-tongue" d="M229 188 Q240 206 251 188 Z"/>
-    </g>
+    </g></g>
   </svg>
 </div>
 
+<div id="dim"></div>
 <div id="bubble"></div>
 <div id="clock">--:--</div>
 
@@ -201,7 +229,13 @@ body.hidecursor{cursor:none}
     sleepy  :{eye:'e-sleepy', mouth:'m-small', fx:'zzz', say:['ねむいにゃ…','ふぁ〜…']},
     surprise:{eye:'e-surprise',mouth:'m-o',    say:['にゃっ!?','びっくりした！']},
     nya     :{eye:'e-happy',  mouth:'m-o-tongue', cheek:1, fx:'spark', say:['にゃ〜ん','あそぼ！','よんだ？']},
-    wink    :{eye:'wink',     mouth:'m-smile', cheek:1, say:['ウインク☆','ね♪']}
+    wink    :{eye:'wink',     mouth:'m-smile', cheek:1, say:['ウインク☆','ね♪']},
+    // なでられ方・機嫌で出る表情(セリフは状況ごとに LINES から)
+    petted  :{eye:'e-happy',  mouth:'m-cat',   cheek:1},
+    shy     :{eye:'e-sleepy', mouth:'m-cat',   cheek:1},
+    annoyed :{eye:'e-half',   mouth:'m-flat'},
+    angry   :{eye:'e-angry',  mouth:'m-frown', mad:1},
+    sulk    :{eye:'e-half',   mouth:'m-pout',  mad:1}
   };
 
   function setEye(name){
@@ -228,15 +262,17 @@ body.hidecursor{cursor:none}
   }
 
   let current='neutral', busy=false;
-  function express(name,hold){
+  function express(name,hold,line){
     const e=EMO[name]||EMO.neutral;
     current=name;
     setEye(e.eye); setMouth(e.mouth); setCheek(e.cheek);
-    if(e.say) say(pick(e.say));
+    svg.classList.toggle('mad',!!e.mad);
+    if(line) say(line); else if(e.say) say(pick(e.say));
     if(e.fx) burstFx(e.fx);
-    if(hold){
+    clearTimeout(cheekTimer);
+    if(hold===Infinity) busy=true;
+    else if(hold){
       busy=true;
-      clearTimeout(cheekTimer);
       cheekTimer=setTimeout(()=>{busy=false; toNeutral();}, hold);
     }
   }
@@ -254,22 +290,25 @@ body.hidecursor{cursor:none}
   }
 
   // 視線
+  function setLook(x,y){ look.style.transform=`translate(${x}px,${y}px)`; }
   function lookAround(){
     if(reduce){ scheduleLook(); return; }
-    const x=(Math.random()*2-1)*26, y=(Math.random()*2-1)*10;
-    look.style.transform=`translate(${x}px,${y}px)`;
-    setTimeout(()=>{ look.style.transform='translate(0,0)'; }, 1100+Math.random()*900);
+    if(!busy){
+      setLook((Math.random()*2-1)*26,(Math.random()*2-1)*10);
+      setTimeout(()=>{ if(!busy) setLook(0,0); }, 1100+Math.random()*900);
+    }
     scheduleLook();
   }
   function scheduleLook(){ setTimeout(lookAround, 3500+Math.random()*4500); }
 
   // 自動で表情を巡回
   const CYCLE=['happy','love','sleepy','surprise','nya','wink'];
+  const NIGHT_CYCLE=['sleepy','sleepy','sleepy','happy'];
   function scheduleMood(){
     setTimeout(()=>{
-      if(!busy){ express(pick(CYCLE)); setTimeout(toNeutral, 2600+Math.random()*1500); }
+      if(!busy){ express(pick(band()==='night'?NIGHT_CYCLE:CYCLE)); setTimeout(toNeutral, 2600+Math.random()*1500); }
       scheduleMood();
-    }, 5000+Math.random()*4000);
+    }, (5000+Math.random()*4000)*(band()==='night'?2.5:1));
   }
 
   // セリフ
@@ -299,26 +338,154 @@ body.hidecursor{cursor:none}
     }
   }
 
-  // タッチ反応
-  const REACT=['happy','love','nya','surprise','wink'];
-  function pet(){
-    anim.classList.remove('bounce'); void anim.offsetWidth; anim.classList.add('bounce');
-    express(pick(REACT), 2200);
-    chirp();
+  // ===== 時間帯 =====
+  function band(){
+    const h=new Date().getHours();
+    return h>=5&&h<11 ? 'morning' : h>=11&&h<17 ? 'day' : h>=17&&h<22 ? 'evening' : 'night';
   }
-  svg.addEventListener('pointerdown',e=>{e.preventDefault();pet();});
+  const GREET={
+    morning:['happy', ['おはようにゃ！','いい朝だにゃ〜']],
+    day    :['nya',   ['こんにちはにゃ！','いいお天気かにゃ？']],
+    evening:['happy', ['こんばんはにゃ！','きょうもおつかれさまにゃ']],
+    night  :['sleepy',['そろそろねるにゃ…','よふかしさんだにゃ…']]
+  };
+  function greet(){
+    const g=GREET[band()];
+    setLook(0,0); express(g[0],3200,pick(g[1]));
+  }
+  const dim=document.getElementById('dim');
+  let brightUntil=0, lastBand=band(), lastTouch=Date.now();
+  function brighten(ms){ brightUntil=Date.now()+ms; updateDim(); }
+  function updateDim(){ dim.classList.toggle('on', band()==='night' && Date.now()>brightUntil); }
+
+  // ===== 機嫌 =====
+  // irr(イライラ): なでるほど増え、放っておくと減る。いっぱいになると怒り、しばらくすねる
+  const ANNOY=55, LIMIT=100, SULK_MS=25000, SULK_MAX=45000, AWAY_MS=30*60000;
+  let irr=0, state='calm', sulkUntil=0, sulkCap=0, awaySide=1;
+  const LINES={
+    pet    :['きもちいいにゃ〜','そこ、すきにゃ〜','もっとなでてにゃ♪','ごろごろ…','てがあったかいにゃ'],
+    annoyed:['ちょっと、しつこいにゃ','もうじゅうぶんにゃ','そろそろおしまいにゃ'],
+    angry  :['もー！おこったにゃ！','さわりすぎにゃー！','いいかげんにするにゃ！'],
+    sulk   :['ふんっ','しらないにゃ','ぷいっ','いまはだめにゃ'],
+    forgive:['…もうおこってないにゃ','なかなおりにゃ♪','しかたないにゃ、ゆるすにゃ'],
+    ear    :['みみはくすぐったいにゃ！','みみはだめにゃ〜','ぴくっ…'],
+    cheek  :['てれるにゃ…','ぷにぷにしないでにゃ♪','えへへ…'],
+    nose   :['にゃふっ!?','はなをおしたにゃ!?','くしゃみがでそうにゃ']
+  };
+  function replay(el,cls){ el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); }
+  const faceIn=svg.querySelector('.face-in');
+
+  function lookAway(){ awaySide=-awaySide; setLook(awaySide*15,3); }
+  function getAngry(){
+    state='angry'; irr=0; stroking=false;
+    faceIn.classList.remove('purr'); replay(faceIn,'shake');
+    setLook(0,0); express('angry',Infinity,pick(LINES.angry)); chirp(true);
+    setTimeout(()=>{
+      state='sulk'; sulkUntil=Date.now()+SULK_MS; sulkCap=Date.now()+SULK_MAX;
+      express('sulk',Infinity,pick(LINES.sulk)); lookAway();
+    },3500);
+  }
+  function forgive(){
+    state='calm'; irr=0; setLook(0,0);
+    express('happy',3000,pick(LINES.forgive));
+  }
+  setInterval(()=>{
+    const now=Date.now(), b=band();
+    if(state==='sulk' && now>=sulkUntil) forgive();
+    if(state==='calm' && !stroking) irr=Math.max(0,irr-1.5);
+    updateDim();
+    if(b!==lastBand && !busy){ lastBand=b; greet(); }
+  },1000);
+
+  // ===== タッチ =====
+  // 指を動かしたら「なでる」、動かさなければ「つつく」。つつくと場所で反応が変わる
+  const REACT=['happy','love','nya','surprise','wink'];
+  let pid=null, stroking=false, moved=0, last=null, lineAt=0;
+  function toFace(e){
+    const m=svg.getScreenCTM(); return new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());
+  }
+  function zone(p){
+    if(p.y<62 && ((p.x>108&&p.x<204)||(p.x>276&&p.x<372))) return p.x<240?'earL':'earR';
+    if(Math.abs(p.x-240)<20 && p.y>138 && p.y<172) return 'nose';
+    if(p.y>146 && p.y<196 && ((p.x>116&&p.x<184)||(p.x>296&&p.x<364))) return 'cheek';
+    return 'head';
+  }
+  function sulkTouched(){
+    sulkUntil=Math.min(Math.max(sulkUntil,Date.now()+8000),sulkCap);
+    express('sulk',Infinity,pick(LINES.sulk)); lookAway();
+  }
+  function poke(p){
+    const z=zone(p);
+    irr+=z==='head'?5:9;
+    if(irr>=LIMIT){ getAngry(); return; }
+    setLook(0,0); chirp();
+    if(z==='earL'||z==='earR'){
+      replay(svg.querySelector(z==='earL'?'.earbox.l':'.earbox.r'),'twitch');
+      express('annoyed',2200,pick(LINES.ear));
+    }
+    else if(irr>=ANNOY) express('annoyed',2200,pick(LINES.annoyed));
+    else if(z==='cheek') express('shy',2200,pick(LINES.cheek));
+    else if(z==='nose')  express('surprise',2000,pick(LINES.nose));
+    else{ replay(anim,'bounce'); express(pick(REACT),2200); }
+  }
+  function strokeFace(now){
+    const name=irr>=ANNOY?'annoyed':'petted', say1=now-lineAt>2800;
+    if(name===current && !say1) return;
+    if(say1 || name!==current) lineAt=now;
+    express(name,Infinity,pick(name==='petted'?LINES.pet:LINES.annoyed));
+    if(name==='petted') burstFx('heart');
+    faceIn.classList.toggle('purr',name==='petted');
+  }
+  function strokeEnd(){
+    if(!stroking) return;
+    stroking=false; faceIn.classList.remove('purr');
+    express(irr>=ANNOY?'annoyed':'petted',1500,irr>=ANNOY?'ふぅ…':'またなでてにゃ♪');
+  }
+  svg.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    if(pid!==null) return;
+    const now=Date.now(), away=now-lastTouch>AWAY_MS;
+    lastTouch=now; brighten(20000);
+    if(state==='angry') return;
+    if(state==='sulk'){ sulkTouched(); return; }
+    if(away){ greet(); return; }
+    pid=e.pointerId; moved=0; last={x:e.clientX,y:e.clientY,t:now};
+    try{ svg.setPointerCapture(pid); }catch(_){}
+  });
+  svg.addEventListener('pointermove',e=>{
+    if(e.pointerId!==pid || state!=='calm') return;
+    const now=Date.now(), d=Math.hypot(e.clientX-last.x,e.clientY-last.y);
+    if(d<2) return;
+    moved+=d;
+    if(!stroking && moved>28){ stroking=true; lineAt=0; setLook(0,0); }
+    if(stroking){
+      irr+=Math.min(now-last.t,150)*0.008;   // 動かし続けて約12秒で限界
+      lastTouch=now; brighten(20000);
+      if(irr>=LIMIT) getAngry(); else strokeFace(now);
+    }
+    last={x:e.clientX,y:e.clientY,t:now};
+  });
+  function release(e){
+    if(e.pointerId!==pid) return;
+    pid=null;
+    if(state!=='calm') return;
+    if(stroking) strokeEnd();
+    else if(e.type==='pointerup') poke(toFace(e));
+  }
+  svg.addEventListener('pointerup',release);
+  svg.addEventListener('pointercancel',release);
 
   // 鳴き声(消音可・既定オフ)
   let sound=false, actx;
-  function chirp(){
+  function chirp(low){
     if(!sound) return;
     try{
       actx=actx||new (window.AudioContext||window.webkitAudioContext)();
-      const base=520+Math.random()*80;
+      const base=low?230:520+Math.random()*80;
       [0,1].forEach(i=>{
         const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime+i*0.12;
         o.type='sine'; o.frequency.setValueAtTime(base+i*180,t);
-        o.frequency.exponentialRampToValueAtTime(base+i*180+120,t+0.1);
+        o.frequency.exponentialRampToValueAtTime(low?120:base+i*180+120,t+0.1);
         g.gain.setValueAtTime(0.0001,t);
         g.gain.exponentialRampToValueAtTime(0.16,t+0.02);
         g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
@@ -377,7 +544,7 @@ body.hidecursor{cursor:none}
 
   // 起動
   express('neutral');
-  setTimeout(()=>express('happy',2600),700);
+  setTimeout(greet,700); updateDim();
   scheduleBlink(); scheduleLook(); scheduleMood(); wake();
 })();
 </script>
