@@ -22,7 +22,9 @@
   --ear:none;
   --ink:#fff;         /* 文字 */
   --panel:rgba(0,0,0,.8);
+  --shift:calc(min(100vw,200vh)*.1375);  /* 時計の場所を空けるため、顔を右へ寄せる量 */
 }
+body.noclock{--shift:0px}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{
@@ -39,7 +41,7 @@ body.hidecursor{cursor:none}
 
 /* ステージ */
 #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-#face{width:100%;height:100%;max-width:min(100vw,calc(100vh*2));max-height:min(100vh,calc(100vw/2))}
+#face{position:relative;left:var(--shift);transition:left .5s ease;width:100%;height:100%;max-width:min(100vw,calc(100vh*2));max-height:min(100vh,calc(100vw/2))}
 .face-anim{transform-box:fill-box;transform-origin:center;animation:breathe 5.5s ease-in-out infinite}
 @keyframes breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-1.2%) scale(1.012)}}
 .bounce{animation:bounce .5s ease}
@@ -90,7 +92,7 @@ body.hidecursor{cursor:none}
 
 /* 吹き出し */
 #bubble{
-  position:fixed;left:50%;top:9%;transform:translateX(-50%) translateY(-6px) scale(.9);
+  position:fixed;left:calc(50% + var(--shift));top:9%;transform:translateX(-50%) translateY(-6px) scale(.9);
   background:var(--panel);color:var(--ink);border:1px solid rgba(255,255,255,.35);
   padding:.5em .95em;border-radius:999px;font-size:clamp(15px,3.4vmin,26px);font-weight:700;
   letter-spacing:.02em;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;
@@ -100,7 +102,7 @@ body.hidecursor{cursor:none}
 
 /* 時計 */
 #clock{
-  position:fixed;top:4%;right:3%;font-size:min(15vmin,7.5vw);line-height:1;font-weight:700;
+  position:fixed;top:19%;left:3%;font-size:min(24vmin,12vw);line-height:1;font-weight:700;
   font-variant-numeric:tabular-nums;color:var(--ink);opacity:.55;letter-spacing:.04em;z-index:4;
   text-shadow:0 1px 8px rgba(0,0,0,.5);
 }
@@ -114,7 +116,7 @@ body.hidecursor{cursor:none}
 
 /* 操作列 */
 #bar{
-  position:fixed;left:50%;bottom:4%;transform:translateX(-50%);
+  position:fixed;left:calc(50% + var(--shift));bottom:4%;transform:translateX(-50%);
   display:flex;gap:10px;z-index:6;opacity:0;transition:opacity .35s ease;pointer-events:none;
 }
 #bar.show{opacity:1;pointer-events:auto}
@@ -326,7 +328,7 @@ body.hidecursor{cursor:none}
     for(let i=0;i<n;i++){
       const el=document.createElement('div');
       el.className='fx';
-      const cx=innerWidth/2, cy=innerHeight*0.42;
+      const fr=svg.getBoundingClientRect(), cx=fr.left+fr.width/2, cy=innerHeight*0.42;
       const dx=(Math.random()*2-1)*innerWidth*0.16;
       el.style.left=(cx+dx)+'px'; el.style.top=cy+'px';
       let dur=1600;
@@ -521,7 +523,7 @@ body.hidecursor{cursor:none}
   });
   bClock.addEventListener('pointerdown',e=>{e.stopPropagation();});
   bClock.addEventListener('click',()=>{
-    showClock=!showClock; clock.classList.toggle('off',!showClock); bClock.classList.toggle('active',showClock);
+    showClock=!showClock; clock.classList.toggle('off',!showClock); document.body.classList.toggle('noclock',!showClock); bClock.classList.toggle('active',showClock);
   });
   bFull.addEventListener('pointerdown',e=>{e.stopPropagation();});
   bFull.addEventListener('click',()=>{
