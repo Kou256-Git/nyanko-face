@@ -88,16 +88,6 @@ body.hidecursor{cursor:none}
 .tongue{fill:var(--blush);opacity:0;transition:opacity .2s ease}
 .tongue.on{opacity:1}
 
-/* 吹き出し */
-#bubble{
-  position:fixed;left:50%;top:9%;transform:translateX(-50%) translateY(-6px) scale(.9);
-  background:var(--panel);color:var(--ink);border:1px solid rgba(255,255,255,.35);
-  padding:.5em .95em;border-radius:999px;font-size:clamp(15px,3.4vmin,26px);font-weight:700;
-  letter-spacing:.02em;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;
-  box-shadow:0 6px 24px rgba(0,0,0,.4);white-space:nowrap;z-index:5;
-}
-#bubble.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
-
 /* 時計: 左目に「時」、右目に「分」 */
 .time{fill:#000;font-size:52px;font-weight:800;text-anchor:middle;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .notime .time{display:none}
@@ -205,7 +195,6 @@ body.hidecursor{cursor:none}
 </div>
 
 <div id="dim"></div>
-<div id="bubble"></div>
 
 <div id="bar">
   <button class="btn" id="bSound" title="鳴き声" aria-label="鳴き声"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg></button>
@@ -221,19 +210,18 @@ body.hidecursor{cursor:none}
   const anim=svg.querySelector('.face-anim');
   const eyes=svg.querySelector('.eyes');
   const look=svg.querySelector('.eyes-look');
-  const bubble=document.getElementById('bubble');
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-  // 表情プリセット: 目 / 口 / ほっぺ / おまけ / セリフ
+  // 表情プリセット: 目 / 口 / ほっぺ / おまけ
   const EMO={
     neutral :{eye:'e-open',   mouth:'m-cat'},
-    happy   :{eye:'e-happy',  mouth:'m-smile', cheek:1, say:['うれしいにゃ♪','やっほー！','ごきげん♪']},
-    love    :{eye:'e-love',   mouth:'m-smile', cheek:1, fx:'heart', say:['だいすき♡','なでなで♡']},
-    sleepy  :{eye:'e-sleepy', mouth:'m-small', fx:'zzz', say:['ねむいにゃ…','ふぁ〜…']},
-    surprise:{eye:'e-surprise',mouth:'m-o',    say:['にゃっ!?','びっくりした！']},
-    nya     :{eye:'e-happy',  mouth:'m-o-tongue', cheek:1, fx:'spark', say:['にゃ〜ん','あそぼ！','よんだ？']},
-    wink    :{eye:'wink',     mouth:'m-smile', cheek:1, say:['ウインク☆','ね♪']},
-    // なでられ方・機嫌で出る表情(セリフは状況ごとに LINES から)
+    happy   :{eye:'e-happy',  mouth:'m-smile', cheek:1},
+    love    :{eye:'e-love',   mouth:'m-smile', cheek:1, fx:'heart'},
+    sleepy  :{eye:'e-sleepy', mouth:'m-small', fx:'zzz'},
+    surprise:{eye:'e-surprise',mouth:'m-o'},
+    nya     :{eye:'e-happy',  mouth:'m-o-tongue', cheek:1, fx:'spark'},
+    wink    :{eye:'wink',     mouth:'m-smile', cheek:1},
+    // なでられ方・機嫌で出る表情
     petted  :{eye:'e-happy',  mouth:'m-cat',   cheek:1},
     shy     :{eye:'e-sleepy', mouth:'m-cat',   cheek:1},
     annoyed :{eye:'e-half',   mouth:'m-flat'},
@@ -265,12 +253,11 @@ body.hidecursor{cursor:none}
   }
 
   let current='neutral', busy=false;
-  function express(name,hold,line){
+  function express(name,hold){
     const e=EMO[name]||EMO.neutral;
     current=name;
     setEye(e.eye); setMouth(e.mouth); setCheek(e.cheek);
     svg.classList.toggle('mad',!!e.mad);
-    if(line) say(line); else if(e.say) say(pick(e.say));
     if(e.fx) burstFx(e.fx);
     clearTimeout(cheekTimer);
     if(hold===Infinity) busy=true;
@@ -314,14 +301,6 @@ body.hidecursor{cursor:none}
     }, (5000+Math.random()*4000)*(band()==='night'?2.5:1));
   }
 
-  // セリフ
-  let bubbleTimer;
-  function say(t){
-    bubble.textContent=t; bubble.classList.add('show');
-    clearTimeout(bubbleTimer);
-    bubbleTimer=setTimeout(()=>bubble.classList.remove('show'),2200);
-  }
-
   // おまけ演出
   function pick(a){return a[Math.floor(Math.random()*a.length)];}
   function burstFx(kind){
@@ -347,14 +326,13 @@ body.hidecursor{cursor:none}
     return h>=5&&h<11 ? 'morning' : h>=11&&h<17 ? 'day' : h>=17&&h<22 ? 'evening' : 'night';
   }
   const GREET={
-    morning:['happy', ['おはようにゃ！','いい朝だにゃ〜']],
-    day    :['nya',   ['こんにちはにゃ！','いいお天気かにゃ？']],
-    evening:['happy', ['こんばんはにゃ！','きょうもおつかれさまにゃ']],
-    night  :['sleepy',['そろそろねるにゃ…','よふかしさんだにゃ…']]
+    morning:'happy',
+    day    :'nya',
+    evening:'happy',
+    night  :'sleepy'
   };
   function greet(){
-    const g=GREET[band()];
-    setLook(0,0); express(g[0],3200,pick(g[1]));
+    setLook(0,0); express(GREET[band()],3200);
   }
   const dim=document.getElementById('dim');
   let brightUntil=0, lastBand=band(), lastTouch=Date.now();
@@ -365,16 +343,6 @@ body.hidecursor{cursor:none}
   // irr(イライラ): なでるほど増え、放っておくと減る。いっぱいになると怒り、しばらくすねる
   const ANNOY=55, LIMIT=100, SULK_MS=25000, SULK_MAX=45000, AWAY_MS=30*60000;
   let irr=0, state='calm', sulkUntil=0, sulkCap=0, awaySide=1;
-  const LINES={
-    pet    :['きもちいいにゃ〜','そこ、すきにゃ〜','もっとなでてにゃ♪','ごろごろ…','てがあったかいにゃ'],
-    annoyed:['ちょっと、しつこいにゃ','もうじゅうぶんにゃ','そろそろおしまいにゃ'],
-    angry  :['もー！おこったにゃ！','さわりすぎにゃー！','いいかげんにするにゃ！'],
-    sulk   :['ふんっ','しらないにゃ','ぷいっ','いまはだめにゃ'],
-    forgive:['…もうおこってないにゃ','なかなおりにゃ♪','しかたないにゃ、ゆるすにゃ'],
-    ear    :['みみはくすぐったいにゃ！','みみはだめにゃ〜','ぴくっ…'],
-    cheek  :['てれるにゃ…','ぷにぷにしないでにゃ♪','えへへ…'],
-    nose   :['にゃふっ!?','はなをおしたにゃ!?','くしゃみがでそうにゃ']
-  };
   function replay(el,cls){ el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); }
   const faceIn=svg.querySelector('.face-in');
 
@@ -382,15 +350,15 @@ body.hidecursor{cursor:none}
   function getAngry(){
     state='angry'; irr=0; stroking=false;
     faceIn.classList.remove('purr'); replay(faceIn,'shake');
-    setLook(0,0); express('angry',Infinity,pick(LINES.angry)); chirp(true);
+    setLook(0,0); express('angry',Infinity); chirp(true);
     setTimeout(()=>{
       state='sulk'; sulkUntil=Date.now()+SULK_MS; sulkCap=Date.now()+SULK_MAX;
-      express('sulk',Infinity,pick(LINES.sulk)); lookAway();
+      express('sulk',Infinity); lookAway();
     },3500);
   }
   function forgive(){
     state='calm'; irr=0; setLook(0,0);
-    express('happy',3000,pick(LINES.forgive));
+    express('happy',3000);
   }
   setInterval(()=>{
     const now=Date.now(), b=band();
@@ -403,7 +371,7 @@ body.hidecursor{cursor:none}
   // ===== タッチ =====
   // 指を動かしたら「なでる」、動かさなければ「つつく」。つつくと場所で反応が変わる
   const REACT=['happy','love','nya','surprise','wink'];
-  let pid=null, stroking=false, moved=0, last=null, lineAt=0;
+  let pid=null, stroking=false, moved=0, last=null, heartAt=0;
   function toFace(e){
     const m=svg.getScreenCTM(); return new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());
   }
@@ -415,7 +383,7 @@ body.hidecursor{cursor:none}
   }
   function sulkTouched(){
     sulkUntil=Math.min(Math.max(sulkUntil,Date.now()+8000),sulkCap);
-    express('sulk',Infinity,pick(LINES.sulk)); lookAway();
+    express('sulk',Infinity); lookAway();
   }
   function poke(p){
     const z=zone(p);
@@ -424,25 +392,25 @@ body.hidecursor{cursor:none}
     setLook(0,0); chirp();
     if(z==='earL'||z==='earR'){
       replay(svg.querySelector(z==='earL'?'.earbox.l':'.earbox.r'),'twitch');
-      express('annoyed',2200,pick(LINES.ear));
+      express('annoyed',2200);
     }
-    else if(irr>=ANNOY) express('annoyed',2200,pick(LINES.annoyed));
-    else if(z==='cheek') express('shy',2200,pick(LINES.cheek));
-    else if(z==='nose')  express('surprise',2000,pick(LINES.nose));
+    else if(irr>=ANNOY) express('annoyed',2200);
+    else if(z==='cheek') express('shy',2200);
+    else if(z==='nose')  express('surprise',2000);
     else{ replay(anim,'bounce'); express(pick(REACT),2200); }
   }
   function strokeFace(now){
-    const name=irr>=ANNOY?'annoyed':'petted', say1=now-lineAt>2800;
-    if(name===current && !say1) return;
-    if(say1 || name!==current) lineAt=now;
-    express(name,Infinity,pick(name==='petted'?LINES.pet:LINES.annoyed));
+    const name=irr>=ANNOY?'annoyed':'petted', again=now-heartAt>2800;
+    if(name===current && !again) return;
+    if(again || name!==current) heartAt=now;
+    express(name,Infinity);
     if(name==='petted') burstFx('heart');
     faceIn.classList.toggle('purr',name==='petted');
   }
   function strokeEnd(){
     if(!stroking) return;
     stroking=false; faceIn.classList.remove('purr');
-    express(irr>=ANNOY?'annoyed':'petted',1500,irr>=ANNOY?'ふぅ…':'またなでてにゃ♪');
+    express(irr>=ANNOY?'annoyed':'petted',1500);
   }
   svg.addEventListener('pointerdown',e=>{
     e.preventDefault();
@@ -460,7 +428,7 @@ body.hidecursor{cursor:none}
     const now=Date.now(), d=Math.hypot(e.clientX-last.x,e.clientY-last.y);
     if(d<2) return;
     moved+=d;
-    if(!stroking && moved>28){ stroking=true; lineAt=0; setLook(0,0); }
+    if(!stroking && moved>28){ stroking=true; heartAt=0; setLook(0,0); }
     if(stroking){
       irr+=Math.min(now-last.t,150)*0.008;   // 動かし続けて約12秒で限界
       lastTouch=now; brighten(20000);
